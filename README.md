@@ -10,7 +10,7 @@ An auditory assembloid in a browser dish. Play a sound and watch it travel cochl
 Activity is a model in arbitrary units, not recorded neural data.
 
 ## Run / install
-Static files, no build. Serve the folder over HTTPS (GitHub Pages, Netlify, your own host), open it on a phone and choose **Add to Home Screen**. `sw.js` caches it for offline use. After changing files, bump the cache name in `sw.js` (e.g. `sonoid-v2` → `sonoid-v3`).
+Static files, no build. Serve the folder over HTTPS (GitHub Pages, Netlify, your own host), open it on a phone and choose **Add to Home Screen**. `sw.js` caches it for offline use. After changing files, bump the cache name in `sw.js` (e.g. `sonoid-v3` → `sonoid-v4`).
 
 ## Files
 `index.html` app · `manifest.webmanifest` install metadata · `sw.js` offline cache · `icon.svg`, `icon-192.png`, `icon-512.png` icons.

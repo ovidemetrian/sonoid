@@ -42,6 +42,8 @@ button:hover,.file:hover{border-color:var(--accent)}
 button:focus-visible,.file:focus-within,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
 #stop{grid-column:1/-1;background:transparent}
+.mic{grid-column:1/-1}
+.mic[aria-pressed=true]{background:var(--fire);border-color:var(--fire);color:#06240f}
 .file input{position:absolute;width:1px;height:1px;opacity:0}
 .file{position:relative;grid-column:1/-1}
 .rng{margin-top:14px}
@@ -82,6 +84,7 @@ a{color:var(--accent)}
 <button data-s="sweep" aria-pressed="false">Frequency sweep</button>
 <button data-s="vowel" aria-pressed="false">Vowels a-i-u</button>
 <button data-s="noise" aria-pressed="false">White noise</button>
+<button id="mic" class="mic" aria-pressed="false">Live microphone</button>
 <label class="file" id="filelab">Load your own audio file<input type="file" id="file" accept="audio/*"></label>
 <button id="stop">Stop</button>
 </div>
@@ -104,11 +107,11 @@ a{color:var(--accent)}
 
 <section class="band"><div class="wrap pwa">
 <div><h2>Install it as an app</h2>
-<p>This page is a PWA: it has a web manifest, icons and a service worker for offline use. In Claude's artifact viewer those features are switched off, and so is the microphone, so here it runs as a page that plays sound through the speakers.</p>
+<p>This page is a PWA: it has a web manifest, icons and a service worker for offline use. In Claude's artifact viewer those features are switched off, and so is the microphone: there the Live microphone button explains itself and the other stimuli still work.</p>
 <p>Host the folder on your own domain, for example at a path under mediacontentdelivery.com, and it installs to a phone home screen and works offline.</p></div>
 <div class="pan"><h3>Files in the folder</h3>
 <p><code>index.html</code> is this page. <code>manifest.webmanifest</code> holds the name, colours and icons. <code>sw.js</code> provides offline caching. <code>icon.svg</code>, <code>icon-192.png</code> and <code>icon-512.png</code> are the icons.</p>
-<p class="note">Live microphone input is the next step. It only works once the page is self-hosted over HTTPS.</p></div>
+<p class="note">Live microphone works on the self-hosted HTTPS version. Sound is analysed in the browser only: nothing is recorded, stored or sent.</p></div>
 </div></section>
 
 <footer class="band" style="padding-block:20px;border-top:1px solid var(--line);font-size:13px;color:var(--mute)"><div class="wrap">© 2026 Ovidiu Demetrian (Ovi). All rights reserved. Sonoid concept, name and design. Activity shown is a model, not recorded neural data.</div></footer>
@@ -127,7 +130,7 @@ document.getElementById('bars').innerHTML=BN.map((b,i)=>`<div class="bar"><span>
 const NB=24,FMIN=100,FMAX=8000;
 const bandF=i=>FMIN*Math.pow(FMAX/FMIN,(i+.5)/NB);
 const bands=new Float32Array(NB),prev=new Float32Array(NB),ctx2=new Float32Array(NB),adapt=new Float32Array(NB);
-let cn=0,mgn=0,cortexMean=0,mode='idle',ac=null,an=null,gain=null,src=[],fbuf=null,t0=performance.now();
+let micStream=null,cn=0,mgn=0,cortexMean=0,mode='idle',ac=null,an=null,gain=null,src=[],fbuf=null,t0=performance.now();
 const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
 const $=id=>document.getElementById(id);
 const fmt=f=>f>=1000?(f/1000).toFixed(f>=10000?0:1)+' kHz':Math.round(f)+' Hz';
@@ -135,10 +138,10 @@ const sliderF=()=>FMIN*Math.pow(FMAX/FMIN,$('freq').value/1000);
 $('fv').textContent=Math.round(sliderF()).toLocaleString()+' Hz';
 
 function audio(){
- if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.6;gain=ac.createGain();gain.gain.value=.18;gain.connect(an);an.connect(ac.destination);fbuf=new Float32Array(an.frequencyBinCount)}
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.6;gain=ac.createGain();gain.gain.value=.18;gain.connect(an);gain.connect(ac.destination);fbuf=new Float32Array(an.frequencyBinCount)}
  if(ac.state==='suspended')ac.resume();
  return ac}
-function stop(){src.forEach(s=>{try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}});src=[];mode='idle';press(null);$('state').textContent='Spontaneous activity. Choose a stimulus.'}
+function stop(){src.forEach(s=>{try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}});src=[];if(micStream){micStream.getTracks().forEach(t=>t.stop());micStream=null}$('mic').setAttribute('aria-pressed','false');mode='idle';press(null);$('state').textContent='Spontaneous activity. Choose a stimulus.'}
 function press(k){document.querySelectorAll('#btns button[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===k))}
 function osc(type,f){const o=ac.createOscillator();o.type=type;o.frequency.value=f;return o}
 function play(k){
@@ -153,6 +156,22 @@ function play(k){
 }
 document.querySelectorAll('#btns button[data-s]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.s)));
 $('stop').addEventListener('click',stop);
+$('mic').addEventListener('click',async()=>{
+ if(mode==='mic'){stop();return}
+ try{audio()}catch(e){$('state').textContent='This browser blocked audio.';return}
+ stop();
+ if(!navigator.mediaDevices||!navigator.mediaDevices.getUserMedia){$('state').textContent='No microphone access here. Open the self-hosted HTTPS version to listen live.';return}
+ $('state').textContent='Asking for microphone permission…';
+ try{
+  micStream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  const m=ac.createMediaStreamSource(micStream);m.connect(an);src=[m];mode='mic';
+  $('mic').setAttribute('aria-pressed','true');
+  $('state').textContent='Listening to the room. Speak, whistle or clap. Nothing is recorded or sent anywhere.';
+ }catch(err){
+  micStream=null;mode='idle';
+  $('state').textContent=err&&err.name==='NotAllowedError'?'Microphone blocked. In Claude\'s viewer it is always off; on the self-hosted version, allow it in the browser.':'No microphone found or available here.';
+ }
+});
 $('freq').addEventListener('input',()=>{const f=sliderF();$('fv').textContent=Math.round(f).toLocaleString()+' Hz';if(mode==='tone'&&src[0])src[0].frequency.setTargetAtTime(f,ac.currentTime,.02)});
 $('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{audio();stop();$('state').textContent='Decoding '+f.name+'…';const buf=await ac.decodeAudioData(await f.arrayBuffer());const s=ac.createBufferSource();s.buffer=buf;s.connect(gain);s.start();s.onended=()=>{if(mode==='file')stop()};src=[s];mode='file';$('state').textContent='Playing '+f.name}catch(err){$('state').textContent='That file could not be decoded. Try MP3 or WAV.'}e.target.value=''});
 

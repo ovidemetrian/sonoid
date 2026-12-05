@@ -2,6 +2,9 @@
 
 An auditory assembloid in a browser dish. Play a sound and watch it travel cochlea → brainstem → thalamus → auditory cortex.
 
+**Live app: https://ovidemetrian.github.io/sonoid/**
+Open it on a phone, tap **Live microphone** and allow it, then whistle or speak. Use **Add to Home Screen** to install it.
+
 - **Cochlea**: tonotopic spiral of hair cells (high pitch at the base, low at the apex), driven by real Web Audio frequency analysis.
 - **Brainstem**: fires on onsets and changes.
 - **Thalamus**: relays and gates.

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Sonoid</title>
+<meta name="theme-color" content="#c8325f">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="icon-192.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Sans:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE everyday science toy, calm lab precision
+   IDEA a culture dish under a dark-field microscope: phenol-red medium, GCaMP-green neurons firing
+   PICTURE the dish itself: cochlea spiral → brainstem → thalamus → tonotopic cortex, spikes travelling
+   COLOUR near-black bench / white bench, phenol pink medium, GCaMP green for activity, pale pink rim
+   TYPE Instrument Sans 700 + Inter
+   LAYOUT laptop: dish 60% left, stimulus + readouts right; phone: title, dish, controls */
+:root{color-scheme:light dark;--bg:light-dark(#fbf7f8,#0f080d);--ink:light-dark(#1d1218,#f6ecf0);--mute:light-dark(#6c5560,#b9a2ad);--med:light-dark(#d8456f,#8c1f42);--med2:light-dark(#f19ab4,#3d0d1f);--rim:light-dark(#b52d57,#f6c8d6);--fire:light-dark(#00a35a,#7dffb0);--panel:light-dark(#ffffff,#1a0f16);--line:light-dark(#ecd9e0,#3a2430);--accent:#c8325f}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Instrument Sans",Inter,sans-serif;letter-spacing:-.02em;line-height:1.05;margin:0}
+h1{font-size:clamp(34px,5vw,48px)}
+h2{font-size:clamp(24px,3vw,32px);margin-bottom:14px}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+.top{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:8px 24px;margin-bottom:18px}
+.top p{margin:0;color:var(--mute);max-width:60ch}
+.main{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:24px}
+.fig{position:relative;min-height:min(72vw,600px);border-radius:20px;background:radial-gradient(circle at 50% 45%,color-mix(in srgb,var(--bg) 70%,#000 30%),var(--bg) 75%)}
+.fig>canvas{position:absolute;inset:0;width:100%;height:100%}
+.state{position:absolute;left:16px;bottom:12px;font-size:13px;color:var(--mute)}
+.side{display:flex;flex-direction:column;gap:16px}
+.pan{background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px}
+.pan h3{font-size:18px;margin-bottom:12px}
+.btns{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+button,.file{font:600 15px Inter,sans-serif;min-height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer;padding:8px 12px;display:flex;align-items:center;justify-content:center;text-align:center}
+button:hover,.file:hover{border-color:var(--accent)}
+button:focus-visible,.file:focus-within,input:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+button[aria-pressed=true]{background:var(--accent);border-color:var(--accent);color:#fff}
+#stop{grid-column:1/-1;background:transparent}
+.file input{position:absolute;width:1px;height:1px;opacity:0}
+.file{position:relative;grid-column:1/-1}
+.rng{margin-top:14px}
+.rng label{display:flex;justify-content:space-between;font-size:14px;color:var(--mute)}
+.rng b{color:var(--ink);white-space:nowrap}
+input[type=range]{width:100%;height:44px;accent-color:var(--accent)}
+.read{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px 16px;margin-bottom:14px}
+.read div{font-size:13px;color:var(--mute)}
+.read b{display:block;font:700 26px "Instrument Sans",sans-serif;color:var(--ink);white-space:nowrap}
+.bar{display:grid;grid-template-columns:7.5em minmax(0,1fr) 3em;gap:10px;align-items:center;font-size:14px;margin-top:6px}
+.bar i{display:block;height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.bar i span{display:block;height:100%;width:0;background:var(--fire);border-radius:5px}
+.bar em{font-style:normal;text-align:right;font-variant-numeric:tabular-nums}
+.note{font-size:13px;color:var(--mute);margin:10px 0 0}
+.stations{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:16px}
+.st{border-top:3px solid var(--accent);padding-top:12px}
+.st h3{font-size:19px;margin-bottom:6px}
+.st p{margin:0 0 8px;font-size:15px}
+.tag{display:inline-block;font-size:13px;font-weight:600;padding:2px 10px;border-radius:99px;background:var(--line)}
+.tag.ok{background:color-mix(in srgb,var(--fire) 25%,transparent)}
+.pwa{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:24px;align-items:start}
+.pwa p{margin:0 0 10px;max-width:65ch}
+code{overflow-wrap:anywhere;font-size:14px}
+a{color:var(--accent)}
+@media(max-width:860px){.main{grid-template-columns:minmax(0,1fr)}.stations{grid-template-columns:repeat(2,minmax(0,1fr))}.pwa{grid-template-columns:minmax(0,1fr)}.fig{min-height:min(92vw,520px)}}
+@media(max-width:480px){.stations{grid-template-columns:minmax(0,1fr)}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+<div class="top"><h1>Sonoid</h1><p>An auditory assembloid in a browser dish. Play a sound and watch it travel from cochlea to cortex.</p></div>
+<div class="main">
+<div class="fig" id="fig"><canvas id="cv" aria-label="Culture dish showing cochlea, brainstem, thalamus and auditory cortex organoids connected by axon bundles; activity lights up with sound"></canvas><div class="state" id="state">Spontaneous activity. Choose a stimulus.</div></div>
+<div class="side">
+<div class="pan"><h3>Stimulus</h3>
+<div class="btns" id="btns">
+<button data-s="tone" aria-pressed="false">Pure tone</button>
+<button data-s="sweep" aria-pressed="false">Frequency sweep</button>
+<button data-s="vowel" aria-pressed="false">Vowels a-i-u</button>
+<button data-s="noise" aria-pressed="false">White noise</button>
+<label class="file" id="filelab">Load your own audio file<input type="file" id="file" accept="audio/*"></label>
+<button id="stop">Stop</button>
+</div>
+<div class="rng"><label for="freq">Tone frequency <b id="fv">894 Hz</b></label><input type="range" id="freq" min="0" max="1000" value="500"></div>
+</div>
+<div class="pan"><h3>Readout</h3>
+<div class="read"><div>Dominant frequency<b id="rf">—</b></div><div>Level<b id="rl">—</b></div></div>
+<div id="bars"></div>
+<p class="note">Activity is a model in arbitrary units, not recorded data. Repeat the same tone and the cortex responds less: that drop is stimulus-specific adaptation.</p>
+</div>
+</div>
+</div>
+</div></section>
+
+<section class="band" style="background:var(--panel);border-block:1px solid var(--line)"><div class="wrap">
+<h2>Each station exists in a lab. The whole chain does not, yet.</h2>
+<div class="stations" id="stations"></div>
+<p class="note">Status as of my last knowledge. An auditory assembloid may have been published since, so search PubMed for "auditory assembloid" to check.</p>
+</div></section>
+
+<section class="band"><div class="wrap pwa">
+<div><h2>Install it as an app</h2>
+<p>This page is a PWA: it has a web manifest, icons and a service worker for offline use. In Claude's artifact viewer those features are switched off, and so is the microphone, so here it runs as a page that plays sound through the speakers.</p>
+<p>Host the folder on your own domain, for example at a path under mediacontentdelivery.com, and it installs to a phone home screen and works offline.</p></div>
+<div class="pan"><h3>Files in the folder</h3>
+<p><code>index.html</code> is this page. <code>manifest.webmanifest</code> holds the name, colours and icons. <code>sw.js</code> provides offline caching. <code>icon.svg</code>, <code>icon-192.png</code> and <code>icon-512.png</code> are the icons.</p>
+<p class="note">Live microphone input is the next step. It only works once the page is self-hosted over HTTPS.</p></div>
+</div></section>
+
+<script>
+{
+const ST=[
+ {n:'Cochlea',t:'Hair cells turn vibration into signals, sorted by pitch: high at the base, low at the apex.',s:'Exists: inner-ear organoids (Koehler lab)',ok:1},
+ {n:'Brainstem',t:'The cochlear nucleus fires hardest at onsets: the moment a sound starts or changes.',s:'Partial: hindbrain organoids',ok:0},
+ {n:'Thalamus',t:'The medial geniculate relays and gates the signal on its way to cortex.',s:'Exists: thalamic organoids (Pașca lab and others)',ok:1},
+ {n:'Auditory cortex',t:'A tonotopic map, low to high. It adapts to repeats and responds strongly to surprises.',s:'Partial: cortical organoids, not yet auditory-specific',ok:0}];
+document.getElementById('stations').innerHTML=ST.map(s=>`<div class="st"><h3>${s.n}</h3><p>${s.t}</p><span class="tag${s.ok?' ok':''}">${s.s}</span></div>`).join('');
+const BN=['Cochlea','Brainstem','Thalamus','Cortex'];
+document.getElementById('bars').innerHTML=BN.map((b,i)=>`<div class="bar"><span>${b}</span><i><span id="b${i}"></span></i><em id="e${i}">0</em></div>`).join('');
+
+const NB=24,FMIN=100,FMAX=8000;
+const bandF=i=>FMIN*Math.pow(FMAX/FMIN,(i+.5)/NB);
+const bands=new Float32Array(NB),prev=new Float32Array(NB),ctx2=new Float32Array(NB),adapt=new Float32Array(NB);
+let cn=0,mgn=0,cortexMean=0,mode='idle',ac=null,an=null,gain=null,src=[],fbuf=null,t0=performance.now();
+const reduce=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const $=id=>document.getElementById(id);
+const fmt=f=>f>=1000?(f/1000).toFixed(f>=10000?0:1)+' kHz':Math.round(f)+' Hz';
+const sliderF=()=>FMIN*Math.pow(FMAX/FMIN,$('freq').value/1000);
+$('fv').textContent=Math.round(sliderF()).toLocaleString()+' Hz';
+
+function audio(){
+ if(!ac){ac=new (window.AudioContext||window.webkitAudioContext)();an=ac.createAnalyser();an.fftSize=4096;an.smoothingTimeConstant=.6;gain=ac.createGain();gain.gain.value=.18;gain.connect(an);an.connect(ac.destination);fbuf=new Float32Array(an.frequencyBinCount)}
+ if(ac.state==='suspended')ac.resume();
+ return ac}
+function stop(){src.forEach(s=>{try{s.stop()}catch(e){}try{s.disconnect()}catch(e){}});src=[];mode='idle';press(null);$('state').textContent='Spontaneous activity. Choose a stimulus.'}
+function press(k){document.querySelectorAll('#btns button[data-s]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.s===k))}
+function osc(type,f){const o=ac.createOscillator();o.type=type;o.frequency.value=f;return o}
+function play(k){
+ try{audio()}catch(e){$('state').textContent='This browser blocked audio.';return}
+ stop();mode=k;press(k);const now=ac.currentTime;
+ if(k==='tone'){const o=osc('sine',sliderF());o.connect(gain);o.start();src=[o];$('state').textContent='Pure tone. Move the slider to shift it along the cochlea.'}
+ if(k==='sweep'){const o=osc('sine',FMIN);o.frequency.setValueAtTime(FMIN,now);o.frequency.exponentialRampToValueAtTime(FMAX,now+5);o.frequency.exponentialRampToValueAtTime(FMIN,now+10);o.connect(gain);o.start();o.stop(now+10);o.onended=()=>{if(mode==='sweep')stop()};src=[o];$('state').textContent='Sweep from 100 Hz to 8 kHz and back: watch the wave run the spiral.'}
+ if(k==='noise'){const b=ac.createBuffer(1,ac.sampleRate*2,ac.sampleRate),d=b.getChannelData(0);for(let i=0;i<d.length;i++)d[i]=Math.random()*2-1;const s=ac.createBufferSource();s.buffer=b;s.loop=true;const g=ac.createGain();g.gain.value=.5;s.connect(g);g.connect(gain);s.start();src=[s,g];$('state').textContent='White noise: every hair cell at once.'}
+ if(k==='vowel'){const o=osc('sawtooth',120),V=[[800,1200],[300,2300],[320,800]],fs=[0,1].map(()=>{const f=ac.createBiquadFilter();f.type='bandpass';f.Q.value=8;o.connect(f);f.connect(gain);return f});
+  for(let n=0;n<12;n++){const v=V[n%3],t=now+n*.7;fs.forEach((f,j)=>f.frequency.setTargetAtTime(v[j],t,.04))}
+  o.start();o.stop(now+8.4);o.onended=()=>{if(mode==='vowel')stop()};src=[o,...fs];$('state').textContent='Vowels a, i, u: two formant peaks jump each time.'}
+}
+document.querySelectorAll('#btns button[data-s]').forEach(b=>b.addEventListener('click',()=>play(b.dataset.s)));
+$('stop').addEventListener('click',stop);
+$('freq').addEventListener('input',()=>{const f=sliderF();$('fv').textContent=Math.round(f).toLocaleString()+' Hz';if(mode==='tone'&&src[0])src[0].frequency.setTargetAtTime(f,ac.currentTime,.02)});
+$('file').addEventListener('change',async e=>{const f=e.target.files[0];if(!f)return;try{audio();stop();$('state').textContent='Decoding '+f.name+'…';const buf=await ac.decodeAudioData(await f.arrayBuffer());const s=ac.createBufferSource();s.buffer=buf;s.connect(gain);s.start();s.onended=()=>{if(mode==='file')stop()};src=[s];mode='file';$('state').textContent='Playing '+f.name}catch(err){$('state').textContent='That file could not be decoded. Try MP3 or WAV.'}e.target.value=''});
+
+// ---- model ----
+function sense(dt){
+ if(an&&mode!=='idle'){an.getFloatFrequencyData(fbuf);const hz=ac.sampleRate/an.fftSize;
+  for(let i=0;i<NB;i++){const lo=FMIN*Math.pow(FMAX/FMIN,i/NB),hi=FMIN*Math.pow(FMAX/FMIN,(i+1)/NB);let m=-140;for(let k=Math.floor(lo/hz);k<=Math.ceil(hi/hz);k++)m=Math.max(m,fbuf[k]);bands[i]=Math.min(1,Math.max(0,(m+95)/65))}}
+ else{const t=(performance.now()-t0)/1000;for(let i=0;i<NB;i++)bands[i]+=((Math.random()<.02?.35:0)-bands[i])*Math.min(1,dt*6)+.03*Math.sin(t*1.3+i)*dt}
+ let tot=0,flux=0,pk=0,pi=0;for(let i=0;i<NB;i++){tot+=bands[i];flux+=Math.max(0,bands[i]-prev[i]);if(bands[i]>pk){pk=bands[i];pi=i}prev[i]=bands[i]}tot/=NB;
+ cn+=(Math.min(1,tot*.9+flux*1.6)-cn)*Math.min(1,dt*14);
+ mgn+=(cn*.95-mgn)*Math.min(1,dt*6);
+ let cm=0;for(let i=0;i<NB;i++){const spread=(bands[i]*.6+(bands[i-1]||0)*.2+(bands[i+1]||0)*.2);const drive=spread*(1-adapt[i])*(.4+mgn*.9);ctx2[i]+=(Math.min(1,drive)-ctx2[i])*Math.min(1,dt*8);adapt[i]=Math.min(.75,Math.max(0,adapt[i]+(spread*.22-.09)*dt));cm+=ctx2[i]}
+ cortexMean=cm/NB;
+ const lv=[tot,cn,mgn,cortexMean];lv.forEach((v,i)=>{$('b'+i).style.width=(v*100).toFixed(0)+'%';$('e'+i).textContent=Math.round(v*100)});
+ if(mode!=='idle'&&pk>.15){$('rf').textContent=fmt(bandF(pi));$('rl').textContent=Math.round(pk*65-95)+' dB'}else{$('rf').textContent='—';$('rl').textContent='—'}
+}
+
+// ---- drawing ----
+const cv=$('cv'),g=cv.getContext('2d');let W=0,H=0,DPR=1,geo=null,spikes=[],col={};
+function seed(s){return()=>(s=s*16807%2147483647)/2147483647}
+function colors(){const cs=getComputedStyle(document.documentElement);['--med','--med2','--rim','--fire','--ink','--mute','--bg'].forEach(k=>col[k]=cs.getPropertyValue(k).trim()||'#888');
+ // light-dark() resolves only on elements; probe via a temp element
+ const p=document.createElement('i');document.body.appendChild(p);for(const k in col){p.style.color=`var(${k})`;col[k]=getComputedStyle(p).color}p.remove()}
+function layout(){DPR=Math.min(2,devicePixelRatio||1);W=cv.clientWidth;H=cv.clientHeight;cv.width=W*DPR;cv.height=H*DPR;g.setTransform(DPR,0,0,DPR,0,0);
+ const R=Math.min(W,H-34)*.47,cx=W/2,cy=(H-34)/2+4,rnd=seed(7),small=W<520;
+ const P={co:[cx-R*.5,cy+R*.05],cn:[cx-R*.08,cy+R*.5],mg:[cx+R*.1,cy-R*.02],cx:[cx+R*.48,cy-R*.32]};
+ const blob=(c,r,n)=>Array.from({length:n},()=>{const a=rnd()*6.283,d=Math.sqrt(rnd())*r*.82;return[c[0]+Math.cos(a)*d,c[1]+Math.sin(a)*d*.85,rnd()]});
+ geo={R,cx,cy,small,P,rc:R*.27,rn:R*.13,rm:R*.12,rx:R*.3,
+  hair:Array.from({length:NB},(_,i)=>{const t=1-i/(NB-1),a=t*5.2+.4,r=R*.05+R*.2*(i/(NB-1));return[P.co[0]+Math.cos(a)*r,P.co[1]+Math.sin(a)*r]}),
+  cnN:blob(P.cn,R*.13,26),mgN:blob(P.mg,R*.12,22),
+  cxN:Array.from({length:NB*4},(_,k)=>{const i=k%NB,row=Math.floor(k/NB);const u=(i/(NB-1)-.5),ang=-.5;const x=P.cx[0]+u*R*.52*Math.cos(ang)-(row-1.5)*R*.075*Math.sin(ang),y=P.cx[1]+u*R*.52*Math.sin(ang)+(row-1.5)*R*.075*Math.cos(ang);return[x,y,i,rnd()]}),
+  paths:[['co','cn',0],['cn','mg',1],['mg','cx',2]].map(([a,b,s])=>{const A=P[a],B=P[b],mx=(A[0]+B[0])/2,my=(A[1]+B[1])/2,dx=B[0]-A[0],dy=B[1]-A[1];return{A,B,C:[mx-dy*.25,my+dx*.25],s}})};
+ colors()}
+const ro=new ResizeObserver(layout);ro.observe(cv);
+new MutationObserver(colors).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+matchMedia('(prefers-color-scheme: dark)').addEventListener('change',colors);
+const q=(p,t)=>{const u=1-t;return[u*u*p.A[0]+2*u*t*p.C[0]+t*t*p.B[0],u*u*p.A[1]+2*u*t*p.C[1]+t*t*p.B[1]]};
+function glow(x,y,r,a){g.globalAlpha=Math.min(1,a);g.beginPath();g.arc(x,y,r,0,6.283);g.fill()}
+function label(t,x,y,al){g.font=`600 ${geo.small?12:14}px Inter,sans-serif`;g.textAlign=al||'center';g.lineWidth=4;g.strokeStyle=col['--med2'];g.globalAlpha=1;g.strokeText(t,x,y);g.fillStyle=col['--ink'];g.fillText(t,x,y)}
+function draw(dt){
+ if(!geo||!W)return;const {R,cx,cy,P}=geo;g.clearRect(0,0,W,H);
+ const gr=g.createRadialGradient(cx-R*.2,cy-R*.3,R*.1,cx,cy,R);gr.addColorStop(0,col['--med']);gr.addColorStop(1,col['--med2']);
+ g.globalAlpha=1;g.fillStyle=gr;g.beginPath();g.arc(cx,cy,R,0,6.283);g.fill();
+ g.strokeStyle=col['--rim'];g.lineWidth=3;g.globalAlpha=.7;g.beginPath();g.arc(cx,cy,R,0,6.283);g.stroke();g.lineWidth=1;g.globalAlpha=.35;g.beginPath();g.arc(cx,cy,R-8,0,6.283);g.stroke();
+ const lv=[cortexMean,cn,mgn];
+ // axon bundles
+ geo.paths.forEach(p=>{g.strokeStyle=col['--rim'];g.globalAlpha=.35;for(let k=-2;k<=2;k++){g.lineWidth=1.2;g.beginPath();g.moveTo(p.A[0],p.A[1]+k*2);g.quadraticCurveTo(p.C[0],p.C[1]+k*3,p.B[0],p.B[1]+k*2);g.stroke()}
+  const act=[bands.reduce((a,b)=>a+b,0)/NB,cn,mgn][p.s];if(!reduce&&Math.random()<act*dt*40)spikes.push({p,t:0,o:(Math.random()-.5)*8})});
+ g.fillStyle=col['--fire'];
+ spikes=spikes.filter(s=>{s.t+=dt*1.6;if(s.t>1)return false;const [x,y]=q(s.p,s.t);glow(x,y+s.o*.5,6,.18);glow(x,y+s.o*.5,2.4,.95);return true});
+ // organoid bodies
+ [[P.co,geo.rc],[P.cn,geo.rn],[P.mg,geo.rm]].forEach(([c,r])=>{g.globalAlpha=.25;g.fillStyle=col['--rim'];g.beginPath();g.ellipse(c[0],c[1],r,r*.88,0,0,6.283);g.fill()});
+ g.globalAlpha=.25;g.fillStyle=col['--rim'];g.beginPath();g.ellipse(P.cx[0],P.cx[1],geo.rx,geo.rx*.55,-.5,0,6.283);g.fill();
+ // cochlea spiral
+ g.strokeStyle=col['--rim'];g.globalAlpha=.6;g.lineWidth=2;g.beginPath();geo.hair.forEach(([x,y],i)=>i?g.lineTo(x,y):g.moveTo(x,y));g.stroke();
+ g.fillStyle=col['--fire'];geo.hair.forEach(([x,y],i)=>{const v=bands[i];glow(x,y,4+v*9,v*.35);glow(x,y,2.5+v*2.5,.25+v*.75)});
+ g.fillStyle=col['--fire'];geo.cnN.forEach(([x,y,r])=>glow(x,y,2.2,.15+cn*(.4+r*.8)*(Math.random()<.5+cn/2?1:.4)));
+ geo.mgN.forEach(([x,y,r])=>glow(x,y,2.2,.15+mgn*(.4+r*.8)*(Math.random()<.5+mgn/2?1:.4)));
+ geo.cxN.forEach(([x,y,i,r])=>{const v=ctx2[i]*(.6+r*.6);glow(x,y,5+v*5,v*.25);glow(x,y,2.3,.15+v*.85)});
+ // labels
+ const s=geo.small;
+ label('Cochlea',P.co[0],P.co[1]-geo.rc-10);
+ label('Brainstem',P.cn[0],P.cn[1]+geo.rn+(s?16:20));
+ label('Thalamus',P.mg[0]+geo.rm*1.4,P.mg[1]+geo.rm+(s?14:18),'left');
+ label('Auditory cortex',P.cx[0],P.cx[1]-geo.rx*.62-(s?10:14));
+ if(!s){label('low',P.cx[0]-geo.rx*.85,P.cx[1]+geo.rx*.5,'center');label('high',P.cx[0]+geo.rx*.9,P.cx[1]-geo.rx*.05,'center')}
+}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;sense(dt);draw(dt);requestAnimationFrame(frame)}
+requestAnimationFrame(frame);
+if('serviceWorker' in navigator&&location.protocol==='https:'){try{navigator.serviceWorker.register('sw.js').catch(()=>{})}catch(e){}}
+}
+</script>
+</body>
+</html>
